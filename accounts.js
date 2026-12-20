@@ -159,5 +159,21 @@ window.ACCOUNTS = [
   "img": "img/AV-110-1797798456959.jpg",
   "hue": 60,
   "added": "2026-12-20T20:27:38.603Z"
+ },
+ {
+  "id": "AV-111",
+  "name": "˚₊‧ Angell ♡ ‧₊˚",
+  "level": 34,
+  "likes": 950,
+  "houses": 2,
+  "clothes": 592,
+  "pets": 9,
+  "years": 1,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-111-1797798460179.jpg",
+  "hue": 61,
+  "added": "2026-12-20T20:27:41.673Z"
  }
 ];
