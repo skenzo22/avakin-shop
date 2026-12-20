@@ -95,5 +95,21 @@ window.ACCOUNTS = [
   "img": "img/AV-106-1797798443640.jpg",
   "hue": 123,
   "added": "2026-12-20T20:27:25.609Z"
+ },
+ {
+  "id": "AV-107",
+  "name": "ROMEOༀDALTRUI",
+  "level": 80,
+  "likes": 4902,
+  "houses": 41,
+  "clothes": 3840,
+  "pets": 48,
+  "years": 7,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-107-1797798447342.jpg",
+  "hue": 77,
+  "added": "2026-12-20T20:27:28.976Z"
  }
 ];
