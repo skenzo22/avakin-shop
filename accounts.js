@@ -79,5 +79,21 @@ window.ACCOUNTS = [
   "img": "img/AV-105-1797798440247.jpg",
   "hue": 270,
   "added": "2026-12-20T20:27:21.909Z"
+ },
+ {
+  "id": "AV-106",
+  "name": "Rully",
+  "level": 60,
+  "likes": 342,
+  "houses": 20,
+  "clothes": 1657,
+  "pets": 35,
+  "years": 2,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-106-1797798443640.jpg",
+  "hue": 123,
+  "added": "2026-12-20T20:27:25.609Z"
  }
 ];
