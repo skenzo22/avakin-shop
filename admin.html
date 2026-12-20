@@ -63,6 +63,7 @@ dialog .actions{margin-top:0}
 .toast{position:fixed;inset-inline:12px;bottom:16px;max-width:440px;margin-inline:auto;background:var(--ink);color:#1a1226;border-radius:12px;padding:10px 14px;font-weight:700;text-align:center;z-index:20}
 .help{color:var(--muted);font-size:13px;margin:0 0 10px}
 @media (max-width:420px){.item{grid-template-columns:1fr}.th{max-width:220px}}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -97,6 +98,22 @@ dialog .actions{margin-top:0}
 
 <main class="wrap">
   <section class="card">
+    <h2>رفع سريع من الملفات</h2>
+    <p class="help">حدّد صورة الحساب وملف account.txt معاً دفعة واحدة، وتُقرأ المعلومات تلقائياً. لعدة حسابات اختر مجلداً يحوي مجلد كل حساب (يعمل غالباً على الحاسوب).</p>
+    <div class="actions">
+      <button class="btn" id="pickFiles" type="button">اختيار الصورة والملف</button>
+      <button class="btn alt" id="pickDir" type="button">اختيار مجلد</button>
+    </div>
+    <input id="files" type="file" multiple accept="image/*,.txt,text/plain" hidden>
+    <input id="dir" type="file" webkitdirectory multiple hidden>
+    <div id="pend"></div>
+    <div class="actions" id="pendActs" hidden>
+      <button class="btn" id="pubAll" type="button">نشر الكل</button>
+      <button class="btn alt" id="clrAll" type="button">مسح</button>
+    </div>
+  </section>
+
+  <section class="card">
     <h2 id="formTitle">إضافة حساب</h2>
     <form id="form" autocomplete="off">
       <div class="grid">
@@ -106,7 +123,6 @@ dialog .actions{margin-top:0}
         </div>
         <div class="f full"><div class="prev" id="prev">لا توجد صورة</div></div>
         <div class="f full"><label for="name">اسم الحساب (اختياري)</label><input id="name" type="text" placeholder="مثال: حساب ELYSIA"></div>
-        <div class="f"><label for="price">الثمن</label><input id="price" type="number" inputmode="decimal" min="0" step="any" required></div>
         <div class="f"><label for="level">اللفل</label><input id="level" type="number" inputmode="numeric" min="0"></div>
         <div class="f"><label for="likes">اللايكات</label><input id="likes" type="number" inputmode="numeric" min="0"></div>
         <div class="f"><label for="houses">المنازل</label><input id="houses" type="number" inputmode="numeric" min="0"></div>
@@ -226,7 +242,12 @@ function compress(file){
     img.onload = () => {
       const r = Math.min(1, 1100 / img.width), c = document.createElement("canvas");
       c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      const ctx = c.getContext("2d");
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      /* إخفاء Friend Code: مستطيل أسود فوق مكانه في شاشة البروفايل */
+      ctx.fillStyle = "#000";
+      ctx.fillRect(c.width * 0.452, c.height * 0.12, c.width * 0.078, c.height * 0.08);
+      if(Math.abs(img.width / img.height - 2.11) > 0.25) toast("تنبيه: مقاس الصورة مختلف، تأكد من المعاينة أن Friend Code مخفي.");
       URL.revokeObjectURL(url);
       c.toBlob(b => b ? res(b) : rej(new Error("blob")), "image/jpeg", 0.82);
     };
@@ -253,7 +274,7 @@ function render(){
       <div class="th">${thumb(a)}</div>
       <div class="meta">
         <h3>${esc(a.name)} ${a.sold?'<span class="tag sold">تم البيع</span>':''}${isNew(a)?'<span class="tag new">New</span>':''}</h3>
-        <p>${esc(a.id)} · ${esc(a.price)}$ · لفل ${a.level} · لايكات ${a.likes} · منازل ${a.houses} · ملابس ${a.clothes} · حيوانات ${a.pets} · ${a.years} سنوات · +18: ${a.adult?"نعم":"لا"}</p>
+        <p>${esc(a.id)} · لفل ${a.level} · لايكات ${a.likes} · منازل ${a.houses} · ملابس ${a.clothes} · حيوانات ${a.pets} · ${a.years} سنوات · +18: ${a.adult?"نعم":"لا"}</p>
         <div class="rowbtn">
           <button class="btn alt sm" data-act="edit" data-id="${esc(a.id)}" type="button">تعديل</button>
           <button class="btn alt sm" data-act="sold" data-id="${esc(a.id)}" type="button">${a.sold?"إرجاع للبيع":"تم البيع"}</button>
@@ -308,7 +329,6 @@ $("img").addEventListener("change", async e => {
 
 $("form").addEventListener("submit", async e => {
   e.preventDefault(); if(busy) return;
-  if($("price").value === ""){ toast("اكتب الثمن."); return; }
   const n = k => Math.max(0, Math.round(Number($(k).value) || 0));
   setBusy(true);
   try{
@@ -320,7 +340,6 @@ $("form").addEventListener("submit", async e => {
     if(newImgBlob) img = await uploadImg(id, newImgBlob);
     const rec = {
       id, name: $("name").value.trim() || ("حساب " + id),
-      price: Number($("price").value),
       level:n("level"), likes:n("likes"), houses:n("houses"), clothes:n("clothes"), pets:n("pets"), years:n("years"),
       adult: $("adult").value === "1", vip: $("vip").checked, sold: $("sold").checked,
       img, hue: old ? old.hue : Math.floor(Math.random() * 360),
@@ -342,7 +361,7 @@ $("list").addEventListener("click", async e => {
   const a = accounts.find(x => x.id === b.dataset.id); if(!a) return;
   if(b.dataset.act === "edit"){
     editing = a.id; newImgBlob = null;
-    $("name").value = a.name; $("price").value = a.price;
+    $("name").value = a.name;
     NUM.forEach(k => $(k).value = a[k]);
     $("adult").value = a.adult ? "1" : "0"; $("vip").checked = !!a.vip; $("sold").checked = !!a.sold;
     $("img").value = ""; showPrev(imgSrc(a.img));
@@ -367,6 +386,86 @@ $("list").addEventListener("click", async e => {
   }catch(err){ toast("فشل: " + errMsg(err)); }
   setBusy(false);
 });
+
+/* ---------- الرفع السريع من الملفات ---------- */
+const AR_DIG = "٠١٢٣٤٥٦٧٨٩";
+const toNum = v => { const x = parseFloat(String(v || "").replace(/[٠-٩]/g, d => AR_DIG.indexOf(d)).replace(/[^\d.]/g, "")); return Number.isFinite(x) ? x : 0; };
+const normKey = k => k.replace(/[\u064B-\u0652\u0640]/g, "").replace(/\s+/g, " ").trim();
+function parseTxt(t){
+  const m = {};
+  t.split(/\r?\n/).forEach(l => { const i = l.indexOf(":"); if(i > 0) m[normKey(l.slice(0, i))] = l.slice(i + 1).trim(); });
+  let name = m["الاسم"] || "";
+  const parts = name.split(/\s+/).filter(Boolean);
+  if(parts.length > 1 && parts.every(p => p.length === 1)) name = parts.join("");
+  return { name, level: toNum(m["المستوى"]), likes: toNum(m["اللايكات"]), houses: toNum(m["الغرف"]),
+           clothes: toNum(m["الملابس"]), pets: toNum(m["الحيوانات"]), years: Math.floor(toNum(m["السنوات"])),
+           adult: /^(نعم|yes|true|1)/i.test(m["العمر مفعل"] || "") };
+}
+const isImgF = f => (f.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(f.name);
+const isTxtF = f => /\.txt$/i.test(f.name) || f.type === "text/plain";
+let pending = [];
+async function ingest(fileList){
+  const groups = new Map();
+  Array.from(fileList).forEach(f => {
+    const parts = (f.webkitRelativePath || "").split("/");
+    const key = parts.length > 1 ? parts.slice(0, -1).join("/") : "";
+    if(!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(f);
+  });
+  let skipped = 0;
+  for(const [, fs] of groups){
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const imgs = fs.filter(isImgF).sort(byName), txts = fs.filter(isTxtF).sort(byName);
+    if(!imgs.length || imgs.length !== txts.length){ skipped++; continue; }
+    for(let i = 0; i < imgs.length; i++){
+      try{
+        const data = parseTxt(await txts[i].text());
+        const blob = await compress(imgs[i]);
+        pending.push({ data, blob, url: URL.createObjectURL(blob) });
+      }catch(e){ skipped++; }
+    }
+  }
+  renderPending();
+  if(skipped) toast("تم تخطي " + skipped + " (تأكد أن مع كل صورة ملف account.txt واحد).");
+}
+function renderPending(){
+  $("pendActs").hidden = !pending.length;
+  $("pend").innerHTML = pending.map((p, i) => `
+    <div class="item">
+      <div class="th"><img src="${esc(p.url)}" alt=""></div>
+      <div class="meta">
+        <h3>${esc(p.data.name || "بدون اسم")}</h3>
+        <p>لفل ${p.data.level} · لايكات ${p.data.likes} · منازل ${p.data.houses} · ملابس ${p.data.clothes} · حيوانات ${p.data.pets} · ${p.data.years} سنوات · +18: ${p.data.adult ? "نعم" : "لا"}</p>
+        <div class="rowbtn"><button class="btn warn sm" data-i="${i}" type="button">إزالة</button></div>
+      </div>
+    </div>`).join("");
+}
+async function publishAll(){
+  if(busy || !pending.length) return;
+  setBusy(true); $("pubAll").disabled = true;
+  let done = 0;
+  try{
+    while(pending.length){
+      const p = pending[0], cur = await readAccounts(), id = nextId(cur.list);
+      const img = await uploadImg(id, p.blob);
+      const d = p.data;
+      const rec = { id, name: d.name || ("حساب " + id), level: d.level, likes: d.likes, houses: d.houses, clothes: d.clothes,
+                    pets: d.pets, years: d.years, adult: d.adult, vip: false, sold: false, img,
+                    hue: Math.floor(Math.random() * 360), added: new Date().toISOString() };
+      await writeAccounts(cur.list.concat(rec), cur.sha, "إضافة " + id);
+      accounts = cur.list.concat(rec); URL.revokeObjectURL(p.url); pending.shift(); done++;
+      renderPending(); render();
+    }
+    toast("تم نشر " + done + " حساب. يظهر في المتجر خلال دقيقة.");
+  }catch(err){ toast("توقف النشر بعد " + done + " حساب: " + errMsg(err)); }
+  $("pubAll").disabled = false; setBusy(false);
+}
+$("pickFiles").addEventListener("click", () => $("files").click());
+$("pickDir").addEventListener("click", () => $("dir").click());
+[$("files"), $("dir")].forEach(inp => inp.addEventListener("change", async () => { await ingest(inp.files); inp.value = ""; }));
+$("pend").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if(!b) return; const [p] = pending.splice(+b.dataset.i, 1); URL.revokeObjectURL(p.url); renderPending(); });
+$("clrAll").addEventListener("click", () => { pending.forEach(p => URL.revokeObjectURL(p.url)); pending = []; renderPending(); });
+$("pubAll").addEventListener("click", publishAll);
 
 start();
 </script>

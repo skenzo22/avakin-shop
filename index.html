@@ -127,8 +127,7 @@ dialog::backdrop{background:rgba(5,3,9,.7)}
         <span data-i18n="options"></span>
       </button>
       <select class="sort" id="sort" data-i18n-aria="sortLabel">
-        <option value="asc" data-i18n="sortAsc"></option>
-        <option value="desc" data-i18n="sortDesc"></option>
+        <option value="new" data-i18n="sortNew"></option>
         <option value="level" data-i18n="sortLevel"></option>
         <option value="likes" data-i18n="sortLikes"></option>
       </select>
@@ -160,7 +159,7 @@ dialog::backdrop{background:rgba(5,3,9,.7)}
   <div class="m-pic" id="dImg"></div>
   <button class="close" id="dClose" type="button" data-i18n-aria="close">×</button>
   <div class="m-body">
-    <div class="m-top"><h2 id="dTitle"></h2><span class="price" id="dPrice"></span></div>
+    <div class="m-top"><h2 id="dTitle"></h2></div>
     <dl class="facts" id="dFacts"></dl>
     <div class="acts">
       <a class="btn" id="dBuy" href="#" target="_blank" rel="noopener"></a>
@@ -201,6 +200,7 @@ const T = {
   langLabel: ["اللغة","Language","भाषा","Langue","Idioma","Sprache","Язык"],
   options:   ["خيارات البحث","Search options","खोज विकल्प","Options de recherche","Opções de busca","Suchoptionen","Параметры поиска"],
   sortLabel: ["الترتيب","Sort","क्रमबद्ध करें","Trier","Ordenar","Sortieren","Сортировка"],
+  sortNew:   ["الأحدث أولاً","Newest first","सबसे नया पहले","Plus récent d'abord","Mais recentes primeiro","Neueste zuerst","Сначала новые"],
   sortAsc:   ["الأرخص أولاً","Cheapest first","सबसे सस्ता पहले","Moins cher d'abord","Mais barato primeiro","Günstigste zuerst","Сначала дешёвые"],
   sortDesc:  ["الأغلى أولاً","Most expensive first","सबसे महंगा पहले","Plus cher d'abord","Mais caro primeiro","Teuerste zuerst","Сначала дорогие"],
   sortLevel: ["الأعلى لفل","Highest level","सबसे ऊँचा लेवल","Niveau le plus élevé","Maior nível","Höchstes Level","Высокий уровень"],
@@ -252,7 +252,7 @@ const T = {
   stamp:     ["تم البيع","SOLD","बिक गया","VENDU","VENDIDO","VERKAUFT","ПРОДАНО"],
   soldBtn:   ["تم البيع","Sold","बिक गया","Vendu","Vendido","Verkauft","Продано"],
   buy:       ["اشترِ عبر تيليجرام","Buy on Telegram","टेलीग्राम पर खरीदें","Acheter sur Telegram","Comprar no Telegram","Auf Telegram kaufen","Купить в Telegram"],
-  buyMsg:    ["مرحباً، أريد شراء الحساب {id} ({name}) بسعر {price}","Hello, I want to buy account {id} ({name}) for {price}","नमस्ते, मैं खाता {id} ({name}) {price} में खरीदना चाहता हूँ","Bonjour, je souhaite acheter le compte {id} ({name}) à {price}","Olá, quero comprar a conta {id} ({name}) por {price}","Hallo, ich möchte das Konto {id} ({name}) für {price} kaufen","Здравствуйте, хочу купить аккаунт {id} ({name}) за {price}"],
+  buyMsg:    ["مرحباً، أريد شراء الحساب {id} ({name})","Hello, I want to buy account {id} ({name})","नमस्ते, मैं खाता {id} ({name}) खरीदना चाहता हूँ","Bonjour, je souhaite acheter le compte {id} ({name})","Olá, quero comprar a conta {id} ({name})","Hallo, ich möchte das Konto {id} ({name}) kaufen","Здравствуйте, хочу купить аккаунт {id} ({name})"],
   note:      ["تُفتح محادثة تيليجرام مع البائع. اذكر رقم الحساب في رسالتك. الدفع والتسليم داخل المحادثة.",
               "A Telegram chat with the seller will open. Mention the account ID in your message. Payment and delivery are handled in the chat.",
               "विक्रेता के साथ टेलीग्राम चैट खुलेगी। अपने संदेश में खाता नंबर लिखें। भुगतान और डिलीवरी चैट में होगी।",
@@ -297,11 +297,6 @@ const GROUPS = [
     {k:"levelRange", min:10, max:30}, {k:"levelRange", min:30, max:50}, {k:"levelRange", min:50, max:70}, {k:"levelMore", min:70, max:null}]},
   {field:"likes", title:"gLikes", short:"sLikes", opts:[
     {k:"likesLess", min:null, max:200}, {k:"range", min:200, max:800}, {k:"range", min:800, max:1500}, {k:"range", min:1500, max:3000}, {k:"more", min:3000, max:null}]},
-  {field:"price", title:"gPrice", short:"sPrice", opts:[
-    {k:"priceCheap", sub:"less",  min:null, max:10},
-    {k:"priceMid",   sub:"range", min:10,   max:30},
-    {k:"priceUp",    sub:"range", min:30,   max:60},
-    {k:"priceHigh",  sub:"more",  min:60,   max:null}]}
 ];
 function optLabel(o){ return t(o.k, {a: o.min ?? o.max, b: o.max}); }
 function optSub(o){
@@ -339,7 +334,7 @@ function overlays(a){
 }
 
 /* خيار واحد فقط في كل البحث */
-const state = {sel:null, sort:"asc"};   // sel = {g, o}
+const state = {sel:null, sort:"new"};   // sel = {g, o}
 let appState = "loading";                 // loading | error | ok
 
 function buildPanel(){
@@ -374,8 +369,7 @@ function render(){
     const g = GROUPS[state.sel.g], o = g.opts[state.sel.o];
     list = list.filter(a => (o.min === null || a[g.field] >= o.min) && (o.max === null || a[g.field] < o.max));
   }
-  if(state.sort==="asc") list.sort((a,b)=>a.price-b.price);
-  if(state.sort==="desc") list.sort((a,b)=>b.price-a.price);
+  if(state.sort==="new") list.sort((a,b)=>Date.parse(b.added||0)-Date.parse(a.added||0));
   if(state.sort==="level") list.sort((a,b)=>b.level-a.level);
   if(state.sort==="likes") list.sort((a,b)=>b.likes-a.likes);
   list = [...list.filter(a => !a.sold), ...list.filter(a => a.sold)];
@@ -389,10 +383,10 @@ function render(){
   $("emptyReset").hidden = none;
   $("empty").hidden = list.length !== 0;
   $("grid").innerHTML = list.map(a => `
-    <button class="card${a.sold ? " sold" : ""}" type="button" data-id="${a.id}" aria-label="${accName(a)}, ${a.sold ? t("soldBtn") : a.price + cur}">
+    <button class="card${a.sold ? " sold" : ""}" type="button" data-id="${a.id}" aria-label="${accName(a)}${a.sold ? ", " + t("soldBtn") : ""}">
       <div class="pic">${art(a, a.id)}${overlays(a)}</div>
       <div class="info">
-        <div class="row1"><h3>${accName(a)}</h3><span class="price">${a.price}${cur}</span></div>
+        <div class="row1"><h3>${accName(a)}</h3></div>
         <div class="mini"><span>${t("likes")} <b>${fmtFull(a.likes)}</b></span><span>${t("houses")} <b>${a.houses}</b></span><span>${t("clothes")} <b>${fmtFull(a.clothes)}</b></span><span>${t("pets")} <b>${a.pets ?? 0}</b></span></div>
       </div>
     </button>`).join("");
@@ -405,7 +399,6 @@ function openDetails(id){
   openId = id;
   $("dImg").innerHTML = art(a, "m"+a.id) + overlays(a);
   $("dTitle").textContent = accName(a);
-  $("dPrice").textContent = a.price + cur;
   const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   $("dFacts").innerHTML =
     row(t("accountId"), a.id) +
@@ -419,7 +412,7 @@ function openDetails(id){
   const buy = $("dBuy");
   buy.classList.toggle("off", !!a.sold);
   buy.textContent = a.sold ? t("soldBtn") : t("buy");
-  buy.href = tg(t("buyMsg", {id:a.id, name:accName(a), price:a.price + cur}));
+  buy.href = tg(t("buyMsg", {id:a.id, name:accName(a)}));
   $("dlg").showModal();
 }
 
