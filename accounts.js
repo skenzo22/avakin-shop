@@ -335,5 +335,21 @@ window.ACCOUNTS = [
   "img": "img/AV-121-1797798494581.jpg",
   "hue": 30,
   "added": "2026-12-20T20:28:16.190Z"
+ },
+ {
+  "id": "AV-122",
+  "name": "꧁ Sandy ꧂",
+  "level": 55,
+  "likes": 762,
+  "houses": 13,
+  "clothes": 1613,
+  "pets": 18,
+  "years": 4,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-122-1797798497822.jpg",
+  "hue": 211,
+  "added": "2026-12-20T20:28:19.359Z"
  }
 ];
