@@ -271,5 +271,21 @@ window.ACCOUNTS = [
   "img": "img/AV-117-1797798479964.jpg",
   "hue": 129,
   "added": "2026-12-20T20:28:01.641Z"
+ },
+ {
+  "id": "AV-118",
+  "name": "†NASTORIA†",
+  "level": 47,
+  "likes": 1879,
+  "houses": 43,
+  "clothes": 1463,
+  "pets": 32,
+  "years": 5,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-118-1797798483392.jpg",
+  "hue": 279,
+  "added": "2026-12-20T20:28:05.239Z"
  }
 ];
