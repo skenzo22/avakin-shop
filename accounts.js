@@ -127,5 +127,21 @@ window.ACCOUNTS = [
   "img": "img/AV-108-1797798450618.jpg",
   "hue": 22,
   "added": "2026-12-20T20:27:32.170Z"
+ },
+ {
+  "id": "AV-109",
+  "name": "TEDZINHO ★",
+  "level": 34,
+  "likes": 170,
+  "houses": 4,
+  "clothes": 454,
+  "pets": 5,
+  "years": 7,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-109-1797798453772.jpg",
+  "hue": 301,
+  "added": "2026-12-20T20:27:35.333Z"
  }
 ];
