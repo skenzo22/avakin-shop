@@ -31,5 +31,21 @@ window.ACCOUNTS = [
   "img": "img/AV-102-1797794012164.jpg",
   "hue": 175,
   "added": "2026-12-20T19:13:33.881Z"
+ },
+ {
+  "id": "AV-103",
+  "name": "LİZAY",
+  "level": 63,
+  "likes": 1221,
+  "houses": 85,
+  "clothes": 3782,
+  "pets": 34,
+  "years": 5,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-103-1797794015615.jpg",
+  "hue": 35,
+  "added": "2026-12-20T19:13:37.563Z"
  }
 ];
