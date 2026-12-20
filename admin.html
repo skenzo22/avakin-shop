@@ -99,7 +99,7 @@ dialog .actions{margin-top:0}
 <main class="wrap">
   <section class="card">
     <h2>رفع سريع من الملفات</h2>
-    <p class="help">حدّد صورة الحساب وملف account.txt معاً دفعة واحدة، وتُقرأ المعلومات تلقائياً. لعدة حسابات اختر مجلداً يحوي مجلد كل حساب (يعمل غالباً على الحاسوب).</p>
+    <p class="help">اضغط "اختيار مجلد" واختر مجلد "حساب"، فتظهر حساباتك بأسماء مجلداتها. حدّد ما تريد رفعه ثم اضغط تم. إن لم يعمل المجلد على هاتفك فاستخدم الزر الأول (صورة وملف لحساب واحد).</p>
     <div class="actions">
       <button class="btn" id="pickFiles" type="button">اختيار الصورة والملف</button>
       <button class="btn alt" id="pickDir" type="button">اختيار مجلد</button>
@@ -108,7 +108,8 @@ dialog .actions{margin-top:0}
     <input id="dir" type="file" webkitdirectory multiple hidden>
     <div id="pend"></div>
     <div class="actions" id="pendActs" hidden>
-      <button class="btn" id="pubAll" type="button">نشر الكل</button>
+      <button class="btn" id="pubAll" type="button">تم (0)</button>
+      <button class="btn alt" id="selAll" type="button">تحديد الكل</button>
       <button class="btn alt" id="clrAll" type="button">مسح</button>
     </div>
   </section>
@@ -404,6 +405,9 @@ function parseTxt(t){
 const isImgF = f => (f.type || "").startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(f.name);
 const isTxtF = f => /\.txt$/i.test(f.name) || f.type === "text/plain";
 let pending = [];
+const DONE_KEY = "avk_done";
+const doneSet = () => { try{ return new Set(JSON.parse(localStorage.getItem(DONE_KEY)) || []); }catch(e){ return new Set(); } };
+const markDone = k => { try{ const d = doneSet(); d.add(k); localStorage.setItem(DONE_KEY, JSON.stringify([...d])); }catch(e){} };
 async function ingest(fileList){
   const groups = new Map();
   Array.from(fileList).forEach(f => {
@@ -412,58 +416,68 @@ async function ingest(fileList){
     if(!groups.has(key)) groups.set(key, []);
     groups.get(key).push(f);
   });
+  const done = doneSet();
   let skipped = 0;
-  for(const [, fs] of groups){
+  for(const [key, fs] of groups){
     const byName = (a, b) => a.name.localeCompare(b.name);
     const imgs = fs.filter(isImgF).sort(byName), txts = fs.filter(isTxtF).sort(byName);
     if(!imgs.length || imgs.length !== txts.length){ skipped++; continue; }
     for(let i = 0; i < imgs.length; i++){
       try{
+        const label = key ? key.split("/").pop() : txts[i].name.replace(/\.txt$/i, "");
+        const pkey = (key || "files") + "/" + (imgs.length > 1 ? txts[i].name : "");
+        if(pending.some(p => p.key === pkey)) continue;
         const data = parseTxt(await txts[i].text());
         const blob = await compress(imgs[i]);
-        pending.push({ data, blob, url: URL.createObjectURL(blob) });
+        pending.push({ data, blob, url: URL.createObjectURL(blob), label, key: pkey, checked: false, done: done.has(pkey) });
       }catch(e){ skipped++; }
     }
   }
+  pending.sort((a, b) => a.label.localeCompare(b.label, "ar", {numeric: true}));
   renderPending();
   if(skipped) toast("تم تخطي " + skipped + " (تأكد أن مع كل صورة ملف account.txt واحد).");
 }
 function renderPending(){
+  const n = pending.filter(p => p.checked).length;
   $("pendActs").hidden = !pending.length;
+  $("pubAll").textContent = "تم (" + n + ")";
+  $("pubAll").disabled = !n || busy;
   $("pend").innerHTML = pending.map((p, i) => `
-    <div class="item">
+    <label class="item" style="cursor:pointer">
       <div class="th"><img src="${esc(p.url)}" alt=""></div>
       <div class="meta">
-        <h3>${esc(p.data.name || "بدون اسم")}</h3>
-        <p>لفل ${p.data.level} · لايكات ${p.data.likes} · منازل ${p.data.houses} · ملابس ${p.data.clothes} · حيوانات ${p.data.pets} · ${p.data.years} سنوات · +18: ${p.data.adult ? "نعم" : "لا"}</p>
-        <div class="rowbtn"><button class="btn warn sm" data-i="${i}" type="button">إزالة</button></div>
+        <h3><input type="checkbox" data-c="${i}" ${p.checked ? "checked" : ""} style="width:20px;height:20px;vertical-align:middle;margin-inline-end:6px">${esc(p.label)}${p.done ? '<span class="tag new">مرفوع سابقاً</span>' : ""}</h3>
+        <p>${esc(p.data.name)} · لفل ${p.data.level} · لايكات ${p.data.likes} · منازل ${p.data.houses} · ملابس ${p.data.clothes} · حيوانات ${p.data.pets} · ${p.data.years} سنوات · +18: ${p.data.adult ? "نعم" : "لا"}</p>
       </div>
-    </div>`).join("");
+    </label>`).join("");
 }
 async function publishAll(){
-  if(busy || !pending.length) return;
+  if(busy) return;
   setBusy(true); $("pubAll").disabled = true;
   let done = 0;
   try{
-    while(pending.length){
-      const p = pending[0], cur = await readAccounts(), id = nextId(cur.list);
+    let p;
+    while((p = pending.find(x => x.checked))){
+      const cur = await readAccounts(), id = nextId(cur.list);
       const img = await uploadImg(id, p.blob);
       const d = p.data;
       const rec = { id, name: d.name || ("حساب " + id), level: d.level, likes: d.likes, houses: d.houses, clothes: d.clothes,
                     pets: d.pets, years: d.years, adult: d.adult, vip: false, sold: false, img,
                     hue: Math.floor(Math.random() * 360), added: new Date().toISOString() };
       await writeAccounts(cur.list.concat(rec), cur.sha, "إضافة " + id);
-      accounts = cur.list.concat(rec); URL.revokeObjectURL(p.url); pending.shift(); done++;
+      accounts = cur.list.concat(rec); markDone(p.key); URL.revokeObjectURL(p.url);
+      pending = pending.filter(x => x !== p); done++;
       renderPending(); render();
     }
     toast("تم نشر " + done + " حساب. يظهر في المتجر خلال دقيقة.");
   }catch(err){ toast("توقف النشر بعد " + done + " حساب: " + errMsg(err)); }
-  $("pubAll").disabled = false; setBusy(false);
+  setBusy(false); renderPending();
 }
 $("pickFiles").addEventListener("click", () => $("files").click());
 $("pickDir").addEventListener("click", () => $("dir").click());
 [$("files"), $("dir")].forEach(inp => inp.addEventListener("change", async () => { await ingest(inp.files); inp.value = ""; }));
-$("pend").addEventListener("click", e => { const b = e.target.closest("[data-i]"); if(!b) return; const [p] = pending.splice(+b.dataset.i, 1); URL.revokeObjectURL(p.url); renderPending(); });
+$("pend").addEventListener("change", e => { const c = e.target.closest("[data-c]"); if(!c) return; pending[+c.dataset.c].checked = c.checked; renderPending(); });
+$("selAll").addEventListener("click", () => { const all = pending.every(p => p.checked || p.done); pending.forEach(p => { if(!p.done) p.checked = !all; }); renderPending(); });
 $("clrAll").addEventListener("click", () => { pending.forEach(p => URL.revokeObjectURL(p.url)); pending = []; renderPending(); });
 $("pubAll").addEventListener("click", publishAll);
 
