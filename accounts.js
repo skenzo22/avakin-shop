@@ -299,7 +299,7 @@ window.ACCOUNTS = [
   "years": 9,
   "adult": false,
   "vip": false,
-  "sold": false,
+  "sold": true,
   "img": "img/AV-119-1797798487125.jpg",
   "hue": 283,
   "added": "2026-12-20T20:28:08.825Z"
