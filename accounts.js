@@ -415,5 +415,21 @@ window.ACCOUNTS = [
   "img": "img/AV-126-1798139171666.jpg",
   "hue": 175,
   "added": "2026-12-24T19:06:13.455Z"
+ },
+ {
+  "id": "AV-127",
+  "name": "Flaquitaᥫ᭡Moon",
+  "level": 45,
+  "likes": 393,
+  "houses": 4,
+  "clothes": 481,
+  "pets": 6,
+  "years": 0,
+  "adult": false,
+  "vip": false,
+  "sold": false,
+  "img": "img/AV-127-1798322285931.jpg",
+  "hue": 357,
+  "added": "2026-12-26T21:58:07.919Z"
  }
 ];
